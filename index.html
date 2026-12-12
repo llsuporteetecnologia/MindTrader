@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindTrade — Diário Emocional & Fisiológico do Trader | Nós.dev</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            terminal: {
+              bg: '#090d16',
+              card: '#111827',
+              cardHover: '#161f33',
+              border: '#1f2937',
+              accent: '#10b981',
+              amber: '#f59e0b',
+              danger: '#ef4444',
+              info: '#38bdf8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Garante zero scroll horizontal em mobile e desktop */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background-color: #090d16;
+      color: #f3f4f6;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Estilização customizada da barra de rolagem */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1f2937;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #374151;
+    }
+
+    /* Estilização do slider Racional vs Emocional */
+    input[type="range"].mind-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #ef4444 0%, #f59e0b 50%, #10b981 100%);
+      outline: none;
+    }
+    input[type="range"].mind-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #10b981;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].mind-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+
+    /* Animação suave para transições de aba e alertas */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#090d16] text-gray-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast de Notificação (Substitui alert() conforme boas práticas) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Modal de Confirmação Customizado (Substitui confirm()) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-[#111827] border border-gray-700 rounded-2xl max-w-md w-full p-6 shadow-2xl animate-fade-up">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <h3 id="confirmModalTitle" class="text-lg font-bold text-white">Confirmar ação</h3>
+      </div>
+      <p id="confirmModalMessage" class="text-sm text-gray-300 leading-relaxed mb-6">Tem certeza que deseja continuar?</p>
+      <div class="flex flex-col-reverse sm:flex-row justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 text-sm font-medium transition">
+          Cancelar
+        </button>
+        <button id="confirmOkBtn" type="button" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CABEÇALHO PRINCIPAL -->
+  <header class="sticky top-0 z-40 bg-[#090d16]/90 backdrop-blur-md border-b border-gray-800/90">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- Identidade / Logo -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">
+                  MindTrade <span class="text-emerald-400 font-semibold">— Diário Emocional do Trader</span>
+                </h1>
+                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                  DEMO DAY
+                </span>
+              </div>
+              <p class="text-xs text-gray-400 mt-0.5">
+                Projeto Nós.dev &bull; Consciência Emocional, Fisiológica e Gestão de Risco
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botões de Ação Rápida -->
+        <div class="flex items-center gap-2 w-full md:w-auto">
+          <button
+            type="button"
+            onclick="switchTab('checkin'); scrollToForm();"
+            class="flex-1 md:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold shadow-lg shadow-emerald-600/20 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>+ Novo Registro</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="promptResetDemoData()"
+            title="Restaura os exemplos realistas para apresentação"
+            class="flex-1 md:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gray-800/90 hover:bg-gray-700 border border-gray-700 text-gray-200 text-xs sm:text-sm font-medium transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Modo Demo / Resetar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- NAVEGAÇÃO POR ABAS RESPONSIVA -->
+      <nav aria-label="Navegação principal" class="mt-3.5 grid grid-cols-3 gap-1.5 sm:flex sm:gap-2 bg-[#111827] p-1.5 rounded-2xl border border-gray-800">
+        <button
+          id="tab-btn-checkin"
+          type="button"
+          onclick="switchTab('checkin')"
+          class="tab-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-emerald-600 text-white shadow"
+        >
+          <svg class="w-4 h-4 shrink-0 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="truncate">Check-in &amp; Registro</span>
+        </button>
+
+        <button
+          id="tab-btn-dashboard"
+          type="button"
+          onclick="switchTab('dashboard')"
+          class="tab-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800/60"
+        >
+          <svg class="w-4 h-4 shrink-0 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+          </svg>
+          <span class="truncate">Painel de Padrões</span>
+        </button>
+
+        <button
+          id="tab-btn-history"
+          type="button"
+          onclick="switchTab('history')"
+          class="tab-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800/60"
+        >
+          <svg class="w-4 h-4 shrink-0 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+          </svg>
+          <span class="truncate">Histórico (<span id="historyBadgeCount">0</span>)</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- ABA 1: CHECK-IN & REGISTRO                                            -->
+    <!-- ===================================================================== -->
+    <section id="view-checkin" class="animate-fade-up space-y-6">
+
+      <!-- Banner Introdutório de Propósito -->
+      <div class="bg-gradient-to-r from-[#111827] via-[#131c2e] to-[#0f172a] border border-gray-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Espelho de Consciência Pré e Pós-Operação
+          </h2>
+          <p class="text-xs sm:text-sm text-gray-400 mt-1 leading-relaxed">
+            Antes de clicar no mouse ou logo após encerrar uma posição, mapeie seu <strong class="text-gray-200">estado emocional</strong>, <strong class="text-gray-200">condição física</strong> e <strong class="text-gray-200">gatilho real</strong>. Descubra o que sabota ou potencializa seus trades.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="fillQuickRiskScenario()" class="w-full sm:w-auto px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-medium transition cursor-pointer">
+            Simular Cenário de Risco
+          </button>
+          <button type="button" onclick="fillQuickRationalScenario()" class="w-full sm:w-auto px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-medium transition cursor-pointer">
+            Simular Cenário Racional
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Formulário Principal (8 colunas no desktop) -->
+        <form id="tradeForm" class="lg:col-span-8 space-y-6 bg-[#111827] border border-gray-800 rounded-2xl p-4 sm:p-6 shadow-xl">
+
+          <!-- BLOCO 1: CONTEXTO DA OPERAÇÃO -->
+          <div>
+            <div class="flex items-center gap-2 mb-4 pb-2 border-b border-gray-800">
+              <span class="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-400 font-mono text-xs font-bold flex items-center justify-center">01</span>
+              <h3 class="text-sm sm:text-base font-bold text-white uppercase tracking-wider">Contexto da Operação</h3>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              <!-- Ativo -->
+              <div>
+                <label for="assetInput" class="block text-xs font-semibold text-gray-300 mb-1.5">Ativo / Mercado</label>
+                <input
+                  id="assetInput"
+                  type="text"
+                  list="assetSuggestions"
+                  value="BTC/USDT"
+                  required
+                  placeholder="Ex: BTC/USDT, WIN, WDO"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-gray-700 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-sm text-white font-mono outline-none transition"
+                />
+                <datalist id="assetSuggestions">
+                  <option value="BTC/USDT"></option>
+                  <option value="ETH/USDT"></option>
+                  <option value="SOL/USDT"></option>
+                  <option value="WIN (Mini Índice)"></option>
+                  <option value="WDO (Mini Dólar)"></option>
+                  <option value="EUR/USD"></option>
+                  <option value="XAU/USD (Ouro)"></option>
+                </datalist>
+              </div>
+
+              <!-- Momento / Tipo -->
+              <div>
+                <label for="momentSelect" class="block text-xs font-semibold text-gray-300 mb-1.5">Tipo / Momento</label>
+                <select
+                  id="momentSelect"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-gray-700 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-sm text-white outline-none transition"
+                >
+                  <option value="Pré-Trade / Check-in">Pré-Trade / Check-in</option>
+                  <option value="Entrada" selected>Entrada na Operação</option>
+                  <option value="Saída Antecipada">Saída Antecipada (Cedo demais)</option>
+                  <option value="Saída Tardia">Saída Tardia (Segurou demais)</option>
+                  <option value="Saída no Alvo / Stop">Saída Técnica (Alvo ou Stop)</option>
+                </select>
+              </div>
+
+              <!-- Resultado -->
+              <div>
+                <label for="resultSelect" class="block text-xs font-semibold text-gray-300 mb-1.5">Resultado</label>
+                <select
+                  id="resultSelect"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-gray-700 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-sm text-white outline-none transition"
+                >
+                  <option value="Gain">Gain (Lucro)</option>
+                  <option value="Loss">Loss (Prejuízo)</option>
+                  <option value="Zero a Zero">Zero a Zero (Breakeven)</option>
+                  <option value="Em Aberto">Em Aberto / Avaliação Pré-Trade</option>
+                </select>
+              </div>
+
+              <!-- Dia da Semana -->
+              <div>
+                <label for="daySelect" class="block text-xs font-semibold text-gray-300 mb-1.5">Dia da Semana</label>
+                <select
+                  id="daySelect"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-gray-700 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-sm text-white outline-none transition"
+                >
+                  <option value="Segunda-feira">Segunda-feira</option>
+                  <option value="Terça-feira">Terça-feira</option>
+                  <option value="Quarta-feira">Quarta-feira</option>
+                  <option value="Quinta-feira">Quinta-feira</option>
+                  <option value="Sexta-feira">Sexta-feira</option>
+                  <option value="Sábado">Sábado (Cripto)</option>
+                  <option value="Domingo">Domingo (Cripto)</option>
+                </select>
+              </div>
+
+              <!-- Horário -->
+              <div>
+                <label for="timeInput" class="block text-xs font-semibold text-gray-300 mb-1.5">Horário da Decisão</label>
+                <input
+                  id="timeInput"
+                  type="time"
+                  value="10:15"
+                  required
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-gray-700 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-sm text-white font-mono outline-none transition"
+                />
+              </div>
+
+              <!-- Época do Mês -->
+              <div>
+                <label for="monthPeriodSelect" class="block text-xs font-semibold text-gray-300 mb-1.5">Época do Mês</label>
+                <select
+                  id="monthPeriodSelect"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-gray-700 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-sm text-white outline-none transition"
+                >
+                  <option value="Início do mês">Início do mês (Dias 1 a 10)</option>
+                  <option value="Meio do mês">Meio do mês (Dias 11 a 20)</option>
+                  <option value="Fim do mês / Fechamento">Fim do mês / Fechamento (Dias 21 a 31)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- BLOCO 2: ESTADO EMOCIONAL -->
+          <div>
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-gray-800">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-sky-500/15 text-sky-400 font-mono text-xs font-bold flex items-center justify-center">02</span>
+                <h3 class="text-sm sm:text-base font-bold text-white uppercase tracking-wider">Estado Emocional Agora</h3>
+              </div>
+              <span class="text-[11px] text-gray-400">Selecione 1 estado</span>
+            </div>
+
+            <div id="emotionGroup" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+              <!-- Chips renderizados via JS -->
+            </div>
+          </div>
+
+          <!-- BLOCO 3: ESTADO FISIOLÓGICO & HÁBITOS -->
+          <div>
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-gray-800">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-amber-500/15 text-amber-400 font-mono text-xs font-bold flex items-center justify-center">03</span>
+                <h3 class="text-sm sm:text-base font-bold text-white uppercase tracking-wider">Estado Fisiológico &amp; Hábitos</h3>
+              </div>
+              <span class="text-[11px] text-gray-400">Corpo &amp; Mente</span>
+            </div>
+
+            <div class="space-y-4">
+              <!-- Alimentação -->
+              <div>
+                <p class="text-xs font-semibold text-gray-300 mb-2">Alimentação no momento:</p>
+                <div id="nutritionGroup" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <!-- Chips via JS -->
+                </div>
+              </div>
+
+              <!-- Hidratação -->
+              <div>
+                <p class="text-xs font-semibold text-gray-300 mb-2">Hidratação hoje:</p>
+                <div id="hydrationGroup" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <!-- Chips via JS -->
+                </div>
+              </div>
+
+              <!-- Atividade Física -->
+              <div>
+                <p class="text-xs font-semibold text-gray-300 mb-2">Atividade Física:</p>
+                <div id="exerciseGroup" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <!-- Chips via JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- BLOCO 4: GATILHO PRINCIPAL DA DECISÃO -->
+          <div>
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-gray-800">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-purple-500/15 text-purple-400 font-mono text-xs font-bold flex items-center justify-center">04</span>
+                <h3 class="text-sm sm:text-base font-bold text-white uppercase tracking-wider">O que motivou essa entrada ou saída?</h3>
+              </div>
+              <span class="text-[11px] text-gray-400">Pode marcar mais de um</span>
+            </div>
+
+            <div id="triggerGroup" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <!-- Chips via JS -->
+            </div>
+          </div>
+
+          <!-- BLOCO 5: TERMÔMETRO RACIONAL VS EMOCIONAL & ANOTAÇÃO -->
+          <div>
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-gray-800">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-400 font-mono text-xs font-bold flex items-center justify-center">05</span>
+                <h3 class="text-sm sm:text-base font-bold text-white uppercase tracking-wider">Classificação: Racional vs. Emocional</h3>
+              </div>
+              <span id="autoSuggestBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-gray-800 text-gray-300">Auto-calculado</span>
+            </div>
+
+            <div class="bg-[#090d16] border border-gray-800 rounded-xl p-4 space-y-4">
+              <div class="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  id="btnDecisionRational"
+                  onclick="setDecisionMode('Racional', 85)"
+                  class="py-3 px-4 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer bg-emerald-500/15 border-emerald-500 text-emerald-300"
+                >
+                  <span>🧠 Decisão Racional</span>
+                </button>
+                <button
+                  type="button"
+                  id="btnDecisionEmotional"
+                  onclick="setDecisionMode('Emocional', 25)"
+                  class="py-3 px-4 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer bg-gray-900 border-gray-700 text-gray-400 hover:text-gray-200"
+                >
+                  <span>🔥 Impulso Emocional</span>
+                </button>
+              </div>
+
+              <div>
+                <div class="flex justify-between items-center text-xs font-semibold mb-1.5">
+                  <span class="text-rose-400">0% (100% Impulso)</span>
+                  <span id="rationalPercentLabel" class="font-mono text-sm text-emerald-400 font-bold">85% Racional</span>
+                  <span class="text-emerald-400">100% (100% Plano)</span>
+                </div>
+                <input
+                  id="rationalSlider"
+                  type="range"
+                  min="0"
+                  max="100"
+                  value="85"
+                  oninput="handleSliderChange(this.value)"
+                  class="w-full mind-slider cursor-pointer"
+                />
+              </div>
+
+              <!-- Anotação Rápida -->
+              <div>
+                <label for="noteInput" class="block text-xs font-semibold text-gray-300 mb-1.5">
+                  O que passou pela sua cabeça nesse momento? <span class="text-gray-500 font-normal">(opcional)</span>
+                </label>
+                <textarea
+                  id="noteInput"
+                  rows="2"
+                  placeholder="Ex: Vi o candle esticar e fiquei com medo de devolver os R$ 150 de lucro, encerrei antes do alvo..."
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-[#111827] border border-gray-700 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-sm text-white placeholder-gray-500 outline-none transition resize-none"
+                ></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Botão Salvar -->
+          <div class="pt-2">
+            <button
+              type="submit"
+              class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition cursor-pointer"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>Registrar no Diário &amp; Atualizar Padrões</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Coluna Lateral: Radar em Tempo Real (4 colunas no desktop) -->
+        <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-32">
+
+          <!-- ALERTA DE CONSCIÊNCIA EM TEMPO REAL -->
+          <div id="liveRiskCard" class="rounded-2xl border p-5 transition-all duration-300 bg-[#111827] border-emerald-500/40 shadow-xl">
+            <div class="flex items-start gap-3">
+              <div id="liveRiskIcon" class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 text-lg">
+                🛡️
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="liveRiskBadge" class="text-[11px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">
+                    Zona de Controle
+                  </span>
+                  <span id="liveRiskScoreText" class="font-mono text-xs text-gray-400">Risco: Baixo</span>
+                </div>
+                <h3 id="liveRiskTitle" class="text-base font-bold text-white mt-2">
+                  Condição Favorável para Operar
+                </h3>
+                <p id="liveRiskMessage" class="text-xs sm:text-sm text-gray-300 mt-1.5 leading-relaxed">
+                  Seu estado atual indica equilíbrio emocional e suporte fisiológico adequado. Siga seu gerenciamento de risco sem alterar o stop.
+                </p>
+              </div>
+            </div>
+
+            <!-- Lista de Fatores Detectados -->
+            <div id="liveRiskFactors" class="mt-4 pt-3.5 border-t border-gray-800/80 space-y-1.5">
+              <!-- Preenchido via JS -->
+            </div>
+          </div>
+
+          <!-- Resumo Rápido da Dualidade do Trader -->
+          <div class="bg-[#111827] border border-gray-800 rounded-2xl p-5">
+            <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-gray-400 mb-3">
+              O Ciclo da Dualidade Emocional
+            </h4>
+            <ul class="space-y-3 text-xs text-gray-300">
+              <li class="flex items-start gap-2.5">
+                <span class="text-amber-400 font-bold mt-0.5">⚡</span>
+                <span><strong class="text-white">Saída Cedo Demais:</strong> Medo de devolver um lucro pequeno faz você cortar vencedores antes do alvo técnico.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="text-rose-400 font-bold mt-0.5">⏳</span>
+                <span><strong class="text-white">Saída Tarde Demais:</strong> Esperança de que o preço "vai voltar" transforma um stop curto em prejuízo pesado.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="text-purple-400 font-bold mt-0.5">🔥</span>
+                <span><strong class="text-white">"Agora Vou Recuperar":</strong> Operar com raiva, fome ou desidratado reduz a clareza do córtex pré-frontal.</span>
+              </li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 2: PAINEL DE PADRÕES (ANALYTICS)                                  -->
+    <!-- ===================================================================== -->
+    <section id="view-dashboard" class="hidden animate-fade-up space-y-6">
+
+      <!-- KPIs Principais -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-[#111827] border border-gray-800 rounded-2xl p-4 sm:p-5">
+          <p class="text-xs font-medium text-gray-400">Total de Registros</p>
+          <div class="flex items-baseline justify-between mt-2">
+            <span id="kpiTotalTrades" class="text-2xl sm:text-3xl font-extrabold font-mono text-white">0</span>
+            <span id="kpiClosedTrades" class="text-xs text-gray-400">0 encerradas</span>
+          </div>
+          <p class="text-[11px] text-gray-500 mt-2">Base de autoconhecimento acumulada</p>
+        </div>
+
+        <div class="bg-[#111827] border border-gray-800 rounded-2xl p-4 sm:p-5">
+          <p class="text-xs font-medium text-gray-400">Assertividade: Racional vs. Emocional</p>
+          <div class="flex items-baseline gap-2 mt-2">
+            <span id="kpiRationalWinRate" class="text-2xl sm:text-3xl font-extrabold font-mono text-emerald-400">0%</span>
+            <span class="text-xs text-gray-500">vs</span>
+            <span id="kpiEmotionalWinRate" class="text-lg sm:text-xl font-bold font-mono text-rose-400">0%</span>
+          </div>
+          <p class="text-[11px] text-gray-400 mt-2">Taxa de Gain quando segue o plano vs. impulso</p>
+        </div>
+
+        <div class="bg-[#111827] border border-gray-800 rounded-2xl p-4 sm:p-5">
+          <p class="text-xs font-medium text-gray-400">Melhor Janela de Horário</p>
+          <div class="mt-2">
+            <span id="kpiBestPeriod" class="text-xl sm:text-2xl font-extrabold text-sky-400">—</span>
+          </div>
+          <p id="kpiBestPeriodSub" class="text-[11px] text-gray-400 mt-2">Calculado pela taxa de acerto</p>
+        </div>
+
+        <div class="bg-[#111827] border border-gray-800 rounded-2xl p-4 sm:p-5">
+          <p class="text-xs font-medium text-gray-400">Melhor Dia &amp; Estado</p>
+          <div class="mt-2">
+            <span id="kpiBestDay" class="text-lg sm:text-xl font-extrabold text-amber-400 block truncate">—</span>
+          </div>
+          <p id="kpiBestEmotionSub" class="text-[11px] text-gray-400 mt-1 truncate">Emoção campeã: —</p>
+        </div>
+      </div>
+
+      <!-- INSIGHTS AUTOMÁTICOS ("O QUE SEUS DADOS REVELAM") -->
+      <div class="bg-gradient-to-br from-[#111827] to-[#0f1926] border border-emerald-500/30 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+              💡
+            </div>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white">O que seus dados revelam</h2>
+              <p class="text-xs text-gray-400">Diagnóstico automático cruzando emoções, fisiologia, horários e resultados</p>
+            </div>
+          </div>
+          <span class="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+            Atualizado em tempo real
+          </span>
+        </div>
+
+        <div id="autoInsightsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <!-- Cards de insights via JS -->
+        </div>
+      </div>
+
+      <!-- GRÁFICOS VISUAIS ANALÍTICOS -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Gráfico 1: Desempenho por Estado Emocional -->
+        <div class="bg-[#111827] border border-gray-800 rounded-2xl p-5">
+          <div class="mb-4">
+            <h3 class="text-sm sm:text-base font-bold text-white">Assertividade por Estado Emocional</h3>
+            <p class="text-xs text-gray-400">Percentual de Gain em cada estado mental registrado</p>
+          </div>
+          <div id="chartEmotions" class="space-y-3">
+            <!-- Barras via JS -->
+          </div>
+        </div>
+
+        <!-- Gráfico 2: Impacto Fisiológico & Hábitos -->
+        <div class="bg-[#111827] border border-gray-800 rounded-2xl p-5">
+          <div class="mb-4">
+            <h3 class="text-sm sm:text-base font-bold text-white">Impacto Fisiológico na Taxa de Acerto</h3>
+            <p class="text-xs text-gray-400">Como alimentação, água e atividade física afetam seus trades</p>
+          </div>
+          <div id="chartPhysiology" class="space-y-4">
+            <!-- Barras comparativas via JS -->
+          </div>
+        </div>
+
+        <!-- Gráfico 3: Melhores Horários & Dias da Semana -->
+        <div class="bg-[#111827] border border-gray-800 rounded-2xl p-5">
+          <div class="mb-4">
+            <h3 class="text-sm sm:text-base font-bold text-white">Melhores Horários &amp; Dias da Semana</h3>
+            <p class="text-xs text-gray-400">Janelas de tempo com maior consistência e assertividade</p>
+          </div>
+          <div class="space-y-5">
+            <div>
+              <h4 class="text-xs font-mono uppercase tracking-wider text-gray-400 mb-2.5">Por Período do Dia</h4>
+              <div id="chartTimeSlots" class="grid grid-cols-3 gap-2.5">
+                <!-- Cards horários via JS -->
+              </div>
+            </div>
+            <div class="pt-3 border-t border-gray-800">
+              <h4 class="text-xs font-mono uppercase tracking-wider text-gray-400 mb-2.5">Por Dia da Semana</h4>
+              <div id="chartWeekdays" class="space-y-2">
+                <!-- Barras dias via JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gráfico 4: Distribuição de Gatilhos & Época do Mês -->
+        <div class="bg-[#111827] border border-gray-800 rounded-2xl p-5">
+          <div class="mb-4">
+            <h3 class="text-sm sm:text-base font-bold text-white">Gatilhos de Decisão &amp; Época do Mês</h3>
+            <p class="text-xs text-gray-400">O que mais motiva suas entradas/saídas e o efeito do calendário</p>
+          </div>
+          <div class="space-y-5">
+            <div>
+              <h4 class="text-xs font-mono uppercase tracking-wider text-gray-400 mb-2.5">Frequência dos Gatilhos</h4>
+              <div id="chartTriggers" class="space-y-2.5">
+                <!-- Barras gatilhos via JS -->
+              </div>
+            </div>
+            <div class="pt-3 border-t border-gray-800">
+              <h4 class="text-xs font-mono uppercase tracking-wider text-gray-400 mb-2.5">Desempenho por Época do Mês</h4>
+              <div id="chartMonthPeriod" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <!-- Cards época do mês via JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 3: HISTÓRICO & FILTROS                                            -->
+    <!-- ===================================================================== -->
+    <section id="view-history" class="hidden animate-fade-up space-y-5">
+
+      <!-- Barra de Filtros -->
+      <div class="bg-[#111827] border border-gray-800 rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <h2 class="text-base sm:text-lg font-bold text-white">Histórico de Operações &amp; Check-ins</h2>
+          <button
+            type="button"
+            onclick="clearHistoryFilters()"
+            class="self-start sm:self-auto text-xs font-medium text-emerald-400 hover:text-emerald-300 underline cursor-pointer"
+          >
+            Limpar filtros
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <!-- Filtro Decisão -->
+          <div>
+            <label for="filterDecision" class="block text-[11px] font-semibold text-gray-400 mb-1">Tipo de Decisão</label>
+            <select id="filterDecision" onchange="renderHistory()" class="w-full px-3 py-2 rounded-xl bg-[#090d16] border border-gray-700 text-xs sm:text-sm text-white outline-none">
+              <option value="ALL">Todas (Racional e Emocional)</option>
+              <option value="Racional">🧠 Apenas Racional</option>
+              <option value="Emocional">🔥 Apenas Emocional</option>
+            </select>
+          </div>
+
+          <!-- Filtro Emoção -->
+          <div>
+            <label for="filterEmotion" class="block text-[11px] font-semibold text-gray-400 mb-1">Estado Emocional</label>
+            <select id="filterEmotion" onchange="renderHistory()" class="w-full px-3 py-2 rounded-xl bg-[#090d16] border border-gray-700 text-xs sm:text-sm text-white outline-none">
+              <option value="ALL">Todos os Estados</option>
+              <!-- Opções populadas via JS -->
+            </select>
+          </div>
+
+          <!-- Filtro Resultado -->
+          <div>
+            <label for="filterResult" class="block text-[11px] font-semibold text-gray-400 mb-1">Resultado</label>
+            <select id="filterResult" onchange="renderHistory()" class="w-full px-3 py-2 rounded-xl bg-[#090d16] border border-gray-700 text-xs sm:text-sm text-white outline-none">
+              <option value="ALL">Todos os Resultados</option>
+              <option value="Gain">Gain (Lucro)</option>
+              <option value="Loss">Loss (Prejuízo)</option>
+              <option value="Zero a Zero">Zero a Zero</option>
+              <option value="Em Aberto">Em Aberto / Pré-Trade</option>
+            </select>
+          </div>
+
+          <!-- Filtro Fisiológico -->
+          <div>
+            <label for="filterPhysio" class="block text-[11px] font-semibold text-gray-400 mb-1">Estado Físico / Hábito</label>
+            <select id="filterPhysio" onchange="renderHistory()" class="w-full px-3 py-2 rounded-xl bg-[#090d16] border border-gray-700 text-xs sm:text-sm text-white outline-none">
+              <option value="ALL">Todos os Estados Físicos</option>
+              <option value="Bem alimentado">🍽️ Bem alimentado</option>
+              <option value="Mal alimentado">🥪 Mal alimentado</option>
+              <option value="Com fome">⚠️ Com fome</option>
+              <option value="Bebeu água o suficiente">💧 Bebeu água o suficiente</option>
+              <option value="Não bebeu água o suficiente">🏜️ Não bebeu água o suficiente</option>
+              <option value="Fez atividade física hoje">🏃 Fez atividade física hoje</option>
+              <option value="Fez na semana (mas não hoje)">📅 Fez na semana (mas não hoje)</option>
+              <option value="Deixou de fazer atividade física">🛋️ Deixou de fazer atividade física</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lista de Registros -->
+      <div id="historyList" class="space-y-3.5">
+        <!-- Cards via JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- RODAPÉ -->
+  <footer class="border-t border-gray-800/80 bg-[#090d16] py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
+      <p>
+        <strong class="text-gray-300">MindTrade</strong> — Diário Emocional &amp; Fisiológico do Trader &bull; Desenvolvido para o <span class="text-emerald-400 font-semibold">Demo Day Nós.dev</span>
+      </p>
+      <p class="font-mono text-[11px]">Dados salvos localmente no navegador (LocalStorage)</p>
+    </div>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- LÓGICA DA APLICAÇÃO (JAVASCRIPT PURO AUTOCONTIDO)                       -->
+  <!-- ======================================================================= -->
+  <script>
+    // Chave de armazenamento no LocalStorage
+    const STORAGE_KEY = 'mindtrade_nosdev_records_v1';
+
+    // Catálogos de opções do formulário
+    const EMOTIONS = [
+      { id: 'Neutro / Focado', label: 'Neutro / Focado', icon: '🎯', riskWeight: -15 },
+      { id: 'Muito Feliz / Eufórico', label: 'Muito Feliz / Eufórico', icon: '🤩', riskWeight: 20 },
+      { id: 'Pouco Feliz', label: 'Pouco Feliz', icon: '🙂', riskWeight: 0 },
+      { id: 'Pouco Triste', label: 'Pouco Triste', icon: '😕', riskWeight: 15 },
+      { id: 'Muito Triste', label: 'Muito Triste', icon: '😢', riskWeight: 30 },
+      { id: 'Com Raiva / Frustrado', label: 'Com Raiva / Frustrado', icon: '😡', riskWeight: 45 },
+      { id: 'Ansioso / Com Pressa', label: 'Ansioso / Com Pressa', icon: '😰', riskWeight: 35 }
+    ];
+
+    const NUTRITION_OPTIONS = [
+      { id: 'Bem alimentado', label: 'Bem alimentado', icon: '🥗', riskWeight: -5 },
+      { id: 'Mal alimentado', label: 'Mal alimentado', icon: '🍔', riskWeight: 15 },
+      { id: 'Com fome', label: 'Com fome', icon: '🍽️', riskWeight: 25 }
+    ];
+
+    const HYDRATION_OPTIONS = [
+      { id: 'Bebeu água o suficiente', label: 'Bebeu água o suficiente', icon: '💧', riskWeight: -5 },
+      { id: 'Não bebeu água o suficiente', label: 'Não bebeu água o suficiente', icon: '🏜️', riskWeight: 20 }
+    ];
+
+    const EXERCISE_OPTIONS = [
+      { id: 'Fez atividade física hoje', label: 'Fez atividade física hoje', icon: '🏃', riskWeight: -10 },
+      { id: 'Fez na semana (mas não hoje)', label: 'Fez na semana (mas não hoje)', icon: '📅', riskWeight: 0 },
+      { id: 'Deixou de fazer atividade física', label: 'Deixou de fazer atividade física', icon: '🛋️', riskWeight: 15 }
+    ];
+
+    const TRIGGERS = [
+      { id: 'Setup técnico validado (Racional)', label: 'Setup técnico validado (Racional)', type: 'rational', riskWeight: -25 },
+      { id: 'Medo de devolver lucro (saí cedo demais)', label: 'Medo de devolver lucro (saí cedo demais)', type: 'emotional', riskWeight: 25 },
+      { id: 'Esperança de reverter prejuízo (segurei demais)', label: 'Esperança de reverter prejuízo (segurei demais)', type: 'emotional', riskWeight: 35 },
+      { id: '"Agora eu vou recuperar" (Revenge Trade)', label: '"Agora eu vou recuperar" (Revenge Trade)', type: 'emotional', riskWeight: 50 },
+      { id: 'Estresse pessoal / Briga', label: 'Estresse pessoal / Briga', type: 'emotional', riskWeight: 40 },
+      { id: 'Tédio / Vontade de operar', label: 'Tédio / Vontade de operar', type: 'emotional', riskWeight: 30 },
+      { id: 'Euforia pós-gain', label: 'Euforia pós-gain', type: 'emotional', riskWeight: 25 }
+    ];
+
+    // Estado atual do formulário
+    let formState = {
+      emotion: 'Neutro / Focado',
+      nutrition: 'Bem alimentado',
+      hydration: 'Bebeu água o suficiente',
+      exercise: 'Fez atividade física hoje',
+      triggers: ['Setup técnico validado (Racional)'],
+      decisionType: 'Racional',
+      rationalPercent: 85,
+      manualOverride: false
+    };
+
+    // Lista de registros carregados
+    let records = [];
+
+    // Dados de exemplo realistas para o Demo Day
+    function getDefaultDemoRecords() {
+      return [
+        {
+          id: 'demo-1',
+          asset: 'BTC/USDT',
+          moment: 'Entrada',
+          result: 'Gain',
+          day: 'Terça-feira',
+          time: '09:40',
+          monthPeriod: 'Início do mês',
+          emotion: 'Neutro / Focado',
+          nutrition: 'Bem alimentado',
+          hydration: 'Bebeu água o suficiente',
+          exercise: 'Fez atividade física hoje',
+          triggers: ['Setup técnico validado (Racional)'],
+          decisionType: 'Racional',
+          rationalPercent: 95,
+          note: 'Aguardei o reteste no suporte de 1h com volume. Mente tranquila após treino matinal e café da manhã completo.',
+          createdAt: '2026-12-01T09:40:00'
+        },
+        {
+          id: 'demo-2',
+          asset: 'WIN (Mini Índice)',
+          moment: 'Saída Tardia',
+          result: 'Loss',
+          day: 'Sexta-feira',
+          time: '16:20',
+          monthPeriod: 'Fim do mês / Fechamento',
+          emotion: 'Com Raiva / Frustrado',
+          nutrition: 'Com fome',
+          hydration: 'Não bebeu água o suficiente',
+          exercise: 'Deixou de fazer atividade física',
+          triggers: ['"Agora eu vou recuperar" (Revenge Trade)', 'Esperança de reverter prejuízo (segurei demais)'],
+          decisionType: 'Emocional',
+          rationalPercent: 10,
+          note: 'Tomei um stop pequeno às 15h, fiquei com raiva, pulei o almoço e entrei dobrado querendo recuperar antes do fechamento.',
+          createdAt: '2026-12-04T16:20:00'
+        },
+        {
+          id: 'demo-3',
+          asset: 'ETH/USDT',
+          moment: 'Saída Antecipada',
+          result: 'Gain',
+          day: 'Quarta-feira',
+          time: '10:30',
+          monthPeriod: 'Início do mês',
+          emotion: 'Ansioso / Com Pressa',
+          nutrition: 'Mal alimentado',
+          hydration: 'Não bebeu água o suficiente',
+          exercise: 'Fez na semana (mas não hoje)',
+          triggers: ['Medo de devolver lucro (saí cedo demais)'],
+          decisionType: 'Emocional',
+          rationalPercent: 35,
+          note: 'Deu +1.2% e eu zerei na mão com medo de voltar. Dez minutos depois bateu meu alvo final de +3.5%.',
+          createdAt: '2026-12-02T10:30:00'
+        },
+        {
+          id: 'demo-4',
+          asset: 'WDO (Mini Dólar)',
+          moment: 'Entrada',
+          result: 'Gain',
+          day: 'Quinta-feira',
+          time: '10:05',
+          monthPeriod: 'Meio do mês',
+          emotion: 'Neutro / Focado',
+          nutrition: 'Bem alimentado',
+          hydration: 'Bebeu água o suficiente',
+          exercise: 'Fez atividade física hoje',
+          triggers: ['Setup técnico validado (Racional)'],
+          decisionType: 'Racional',
+          rationalPercent: 90,
+          note: 'Fluxo institucional claro na abertura, risco-retorno 1:2.5 respeitado à risca.',
+          createdAt: '2026-12-03T10:05:00'
+        },
+        {
+          id: 'demo-5',
+          asset: 'SOL/USDT',
+          moment: 'Entrada',
+          result: 'Loss',
+          day: 'Segunda-feira',
+          time: '21:45',
+          monthPeriod: 'Fim do mês / Fechamento',
+          emotion: 'Muito Triste',
+          nutrition: 'Com fome',
+          hydration: 'Não bebeu água o suficiente',
+          exercise: 'Deixou de fazer atividade física',
+          triggers: ['Estresse pessoal / Briga', 'Tédio / Vontade de operar'],
+          decisionType: 'Emocional',
+          rationalPercent: 15,
+          note: 'Tive uma discussão em casa à noite, abri o gráfico para distrair a cabeça e entrei sem confirmação.',
+          createdAt: '2026-12-07T21:45:00'
+        },
+        {
+          id: 'demo-6',
+          asset: 'BTC/USDT',
+          moment: 'Entrada',
+          result: 'Loss',
+          day: 'Quarta-feira',
+          time: '14:50',
+          monthPeriod: 'Meio do mês',
+          emotion: 'Muito Feliz / Eufórico',
+          nutrition: 'Bem alimentado',
+          hydration: 'Bebeu água o suficiente',
+          exercise: 'Fez na semana (mas não hoje)',
+          triggers: ['Euforia pós-gain'],
+          decisionType: 'Emocional',
+          rationalPercent: 30,
+          note: 'Acabei de fazer um belo gain pela manhã e achei que estava imbatível. Entrei num rompimento falso.',
+          createdAt: '2026-12-09T14:50:00'
+        },
+        {
+          id: 'demo-7',
+          asset: 'EUR/USD',
+          moment: 'Saída no Alvo / Stop',
+          result: 'Gain',
+          day: 'Terça-feira',
+          time: '09:15',
+          monthPeriod: 'Início do mês',
+          emotion: 'Pouco Feliz',
+          nutrition: 'Bem alimentado',
+          hydration: 'Bebeu água o suficiente',
+          exercise: 'Fez atividade física hoje',
+          triggers: ['Setup técnico validado (Racional)'],
+          decisionType: 'Racional',
+          rationalPercent: 88,
+          note: 'Sessão de Londres com boa liquidez. Segui o checklist pré-trade antes de clicar.',
+          createdAt: '2026-12-08T09:15:00'
+        },
+        {
+          id: 'demo-8',
+          asset: 'WIN (Mini Índice)',
+          moment: 'Saída Tardia',
+          result: 'Loss',
+          day: 'Sexta-feira',
+          time: '15:10',
+          monthPeriod: 'Fim do mês / Fechamento',
+          emotion: 'Pouco Triste',
+          nutrition: 'Mal alimentado',
+          hydration: 'Não bebeu água o suficiente',
+          exercise: 'Deixou de fazer atividade física',
+          triggers: ['Esperança de reverter prejuízo (segurei demais)'],
+          decisionType: 'Emocional',
+          rationalPercent: 20,
+          note: 'Faltava pouco para bater a meta do mês, movi o stop loss achando que ia voltar e devolvi o lucro da semana.',
+          createdAt: '2026-12-10T15:10:00'
+        },
+        {
+          id: 'demo-9',
+          asset: 'BTC/USDT',
+          moment: 'Saída no Alvo / Stop',
+          result: 'Gain',
+          day: 'Quinta-feira',
+          time: '11:00',
+          monthPeriod: 'Meio do mês',
+          emotion: 'Neutro / Focado',
+          nutrition: 'Bem alimentado',
+          hydration: 'Bebeu água o suficiente',
+          exercise: 'Fez atividade física hoje',
+          triggers: ['Setup técnico validado (Racional)'],
+          decisionType: 'Racional',
+          rationalPercent: 92,
+          note: 'Garrafa de 1L de água ao lado da mesa, sem pressa, execução limpa.',
+          createdAt: '2026-12-10T11:00:00'
+        }
+      ];
+    }
+
+    // Carrega dados do LocalStorage ou inicializa com os exemplos
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            records = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Erro ao ler localStorage:', e);
+      }
+      records = getDefaultDemoRecords();
+      saveRecords();
+    }
+
+    function saveRecords() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (e) {
+        console.error('Erro ao salvar no localStorage:', e);
+      }
+      updateBadges();
+    }
+
+    function updateBadges() {
+      const badge = document.getElementById('historyBadgeCount');
+      if (badge) badge.textContent = records.length;
+    }
+
+    // Sistema de Toast (Substitui alert)
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+
+      const colors = {
+        success: 'bg-[#111827] border-emerald-500 text-emerald-300',
+        warning: 'bg-[#111827] border-amber-500 text-amber-300',
+        danger: 'bg-[#111827] border-rose-500 text-rose-300'
+      };
+
+      const icons = {
+        success: '✅',
+        warning: '⚠️',
+        danger: '🚨'
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-2xl text-xs sm:text-sm font-medium animate-fade-up ${colors[type] || colors.success}`;
+      toast.innerHTML = `<span class="text-base">${icons[type] || '✅'}</span><span class="flex-1">${message}</span>`;
+
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 3600);
+    }
+
+    // Modal de Confirmação Customizado (Substitui confirm)
+    function openConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMessage').textContent = message;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const okBtn = document.getElementById('confirmOkBtn');
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+
+      const close = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      okBtn.onclick = () => {
+        close();
+        onConfirm();
+      };
+      cancelBtn.onclick = close;
+    }
+
+    // Resetar para os dados demo
+    function promptResetDemoData() {
+      openConfirmModal(
+        'Restaurar Modo Demo (Nós.dev)?',
+        'Isso irá restaurar os 9 registros de exemplo realistas no painel para facilitar sua apresentação ao vivo no Demo Day.',
+        () => {
+          records = getDefaultDemoRecords();
+          saveRecords();
+          renderDashboard();
+          renderHistory();
+          showToast('Dados de demonstração restaurados com sucesso!', 'success');
+        }
+      );
+    }
+
+    // Navegação entre abas
+    function switchTab(tabName) {
+      const views = ['checkin', 'dashboard', 'history'];
+      views.forEach((v) => {
+        const el = document.getElementById(`view-${v}`);
+        const btn = document.getElementById(`tab-btn-${v}`);
+        if (v === tabName) {
+          el.classList.remove('hidden');
+          btn.className = 'tab-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-emerald-600 text-white shadow';
+        } else {
+          el.classList.add('hidden');
+          btn.className = 'tab-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800/60';
+        }
+      });
+
+      if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'history') renderHistory();
+    }
+
+    function scrollToForm() {
+      const form = document.getElementById('tradeForm');
+      if (form) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DOS CONTROLES INTERATIVOS DO FORMULÁRIO
+    // =========================================================================
+    function renderFormControls() {
+      // 1. Emoções
+      const emotionContainer = document.getElementById('emotionGroup');
+      emotionContainer.innerHTML = EMOTIONS.map((item) => {
+        const active = formState.emotion === item.id;
+        return `
+          <button
+            type="button"
+            onclick="selectSingleOption('emotion', '${item.id}')"
+            class="p-2.5 rounded-xl border text-left flex items-center gap-2 transition cursor-pointer ${
+              active
+                ? 'bg-sky-500/15 border-sky-400 text-white shadow-sm'
+                : 'bg-[#090d16] border-gray-800 text-gray-400 hover:border-gray-600 hover:text-gray-200'
+            }"
+          >
+            <span class="text-base shrink-0">${item.icon}</span>
+            <span class="text-xs font-medium leading-tight">${item.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      // 2. Alimentação
+      const nutritionContainer = document.getElementById('nutritionGroup');
+      nutritionContainer.innerHTML = NUTRITION_OPTIONS.map((item) => {
+        const active = formState.nutrition === item.id;
+        return `
+          <button
+            type="button"
+            onclick="selectSingleOption('nutrition', '${item.id}')"
+            class="p-2.5 rounded-xl border text-left flex items-center gap-2 transition cursor-pointer ${
+              active
+                ? 'bg-amber-500/15 border-amber-400 text-white'
+                : 'bg-[#090d16] border-gray-800 text-gray-400 hover:border-gray-600 hover:text-gray-200'
+            }"
+          >
+            <span class="text-base shrink-0">${item.icon}</span>
+            <span class="text-xs font-medium">${item.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      // 3. Hidratação
+      const hydrationContainer = document.getElementById('hydrationGroup');
+      hydrationContainer.innerHTML = HYDRATION_OPTIONS.map((item) => {
+        const active = formState.hydration === item.id;
+        return `
+          <button
+            type="button"
+            onclick="selectSingleOption('hydration', '${item.id}')"
+            class="p-2.5 rounded-xl border text-left flex items-center gap-2 transition cursor-pointer ${
+              active
+                ? 'bg-cyan-500/15 border-cyan-400 text-white'
+                : 'bg-[#090d16] border-gray-800 text-gray-400 hover:border-gray-600 hover:text-gray-200'
+            }"
+          >
+            <span class="text-base shrink-0">${item.icon}</span>
+            <span class="text-xs font-medium">${item.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      // 4. Atividade Física
+      const exerciseContainer = document.getElementById('exerciseGroup');
+      exerciseContainer.innerHTML = EXERCISE_OPTIONS.map((item) => {
+        const active = formState.exercise === item.id;
+        return `
+          <button
+            type="button"
+            onclick="selectSingleOption('exercise', '${item.id}')"
+            class="p-2.5 rounded-xl border text-left flex items-center gap-2 transition cursor-pointer ${
+              active
+                ? 'bg-emerald-500/15 border-emerald-400 text-white'
+                : 'bg-[#090d16] border-gray-800 text-gray-400 hover:border-gray-600 hover:text-gray-200'
+            }"
+          >
+            <span class="text-base shrink-0">${item.icon}</span>
+            <span class="text-xs font-medium leading-tight">${item.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      // 5. Gatilhos (Múltipla escolha)
+      const triggerContainer = document.getElementById('triggerGroup');
+      triggerContainer.innerHTML = TRIGGERS.map((item) => {
+        const active = formState.triggers.includes(item.id);
+        const isRational = item.type === 'rational';
+        return `
+          <button
+            type="button"
+            onclick='toggleTrigger(${JSON.stringify(item.id)})'
+            class="p-3 rounded-xl border text-left flex items-center justify-between gap-2 transition cursor-pointer ${
+              active
+                ? isRational
+                  ? 'bg-emerald-500/15 border-emerald-400 text-white'
+                  : 'bg-rose-500/15 border-rose-400 text-white'
+                : 'bg-[#090d16] border-gray-800 text-gray-400 hover:border-gray-600 hover:text-gray-200'
+            }"
+          >
+            <span class="text-xs font-medium leading-snug">${item.label}</span>
+            <span class="w-4 h-4 rounded flex items-center justify-center text-[10px] shrink-0 ${
+              active
+                ? isRational
+                  ? 'bg-emerald-500 text-white'
+                  : 'bg-rose-500 text-white'
+                : 'border border-gray-600'
+            }">
+              ${active ? '✓' : ''}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      updateRationalSuggestionAndRisk();
+    }
+
+    function selectSingleOption(field, value) {
+      formState[field] = value;
+      formState.manualOverride = false;
+      renderFormControls();
+    }
+
+    function toggleTrigger(triggerId) {
+      const idx = formState.triggers.indexOf(triggerId);
+      if (idx > -1) {
+        if (formState.triggers.length > 1) {
+          formState.triggers.splice(idx, 1);
+        }
+      } else {
+        // Se selecionou racional, remove gatilhos puramente impulsivos se desejar, ou mantém combinação
+        if (triggerId === 'Setup técnico validado (Racional)') {
+          formState.triggers = [triggerId];
+        } else {
+          formState.triggers = formState.triggers.filter((t) => t !== 'Setup técnico validado (Racional)');
+          formState.triggers.push(triggerId);
+        }
+      }
+      formState.manualOverride = false;
+      renderFormControls();
+    }
+
+    function setDecisionMode(mode, defaultPercent) {
+      formState.decisionType = mode;
+      formState.rationalPercent = defaultPercent;
+      formState.manualOverride = true;
+      document.getElementById('rationalSlider').value = defaultPercent;
+      document.getElementById('autoSuggestBadge').textContent = 'Ajuste manual';
+      updateDecisionButtonsUI();
+      evaluateLiveRiskAlert();
+    }
+
+    function handleSliderChange(val) {
+      const num = Number(val);
+      formState.rationalPercent = num;
+      formState.decisionType = num >= 50 ? 'Racional' : 'Emocional';
+      formState.manualOverride = true;
+      document.getElementById('autoSuggestBadge').textContent = 'Ajuste manual';
+      updateDecisionButtonsUI();
+      evaluateLiveRiskAlert();
+    }
+
+    function updateDecisionButtonsUI() {
+      const btnRat = document.getElementById('btnDecisionRational');
+      const btnEmo = document.getElementById('btnDecisionEmotional');
+      const label = document.getElementById('rationalPercentLabel');
+
+      label.textContent = `${formState.rationalPercent}% Racional`;
+
+      if (formState.decisionType === 'Racional') {
+        btnRat.className = 'py-3 px-4 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer bg-emerald-500/15 border-emerald-500 text-emerald-300';
+        btnEmo.className = 'py-3 px-4 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer bg-gray-900 border-gray-700 text-gray-400 hover:text-gray-200';
+        label.className = 'font-mono text-sm text-emerald-400 font-bold';
+      } else {
+        btnRat.className = 'py-3 px-4 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer bg-gray-900 border-gray-700 text-gray-400 hover:text-gray-200';
+        btnEmo.className = 'py-3 px-4 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer bg-rose-500/15 border-rose-500 text-rose-300';
+        label.className = 'font-mono text-sm text-rose-400 font-bold';
+      }
+    }
+
+    // Calcula automaticamente o nível de racionalidade e dispara o alerta em tempo real
+    function updateRationalSuggestionAndRisk() {
+      if (!formState.manualOverride) {
+        let riskScore = 20; // base neutra
+
+        const emObj = EMOTIONS.find((e) => e.id === formState.emotion);
+        if (emObj) riskScore += emObj.riskWeight;
+
+        const nuObj = NUTRITION_OPTIONS.find((n) => n.id === formState.nutrition);
+        if (nuObj) riskScore += nuObj.riskWeight;
+
+        const hyObj = HYDRATION_OPTIONS.find((h) => h.id === formState.hydration);
+        if (hyObj) riskScore += hyObj.riskWeight;
+
+        const exObj = EXERCISE_OPTIONS.find((x) => x.id === formState.exercise);
+        if (exObj) riskScore += exObj.riskWeight;
+
+        formState.triggers.forEach((tId) => {
+          const tObj = TRIGGERS.find((t) => t.id === tId);
+          if (tObj) riskScore += tObj.riskWeight;
+        });
+
+        // Converte risco em % Racional (quanto menor o risco, mais racional)
+        const clampedRisk = Math.max(5, Math.min(95, riskScore));
+        const rationalPct = 100 - clampedRisk;
+
+        formState.rationalPercent = rationalPct;
+        formState.decisionType = rationalPct >= 50 ? 'Racional' : 'Emocional';
+
+        document.getElementById('rationalSlider').value = rationalPct;
+        document.getElementById('autoSuggestBadge').textContent = 'Auto-calculado';
+      }
+
+      updateDecisionButtonsUI();
+      evaluateLiveRiskAlert();
+    }
+
+    // ALERTA DE CONSCIÊNCIA EM TEMPO REAL
+    function evaluateLiveRiskAlert() {
+      const card = document.getElementById('liveRiskCard');
+      const icon = document.getElementById('liveRiskIcon');
+      const badge = document.getElementById('liveRiskBadge');
+      const scoreText = document.getElementById('liveRiskScoreText');
+      const title = document.getElementById('liveRiskTitle');
+      const message = document.getElementById('liveRiskMessage');
+      const factorsList = document.getElementById('liveRiskFactors');
+
+      const riskFactors = [];
+      const positiveFactors = [];
+
+      // Analisa emoções
+      if (['Com Raiva / Frustrado', 'Muito Triste', 'Ansioso / Com Pressa', 'Muito Feliz / Eufórico'].includes(formState.emotion)) {
+        riskFactors.push(`Estado emocional alterado: ${formState.emotion}`);
+      } else if (formState.emotion === 'Neutro / Focado') {
+        positiveFactors.push('Mente neutra e focada');
+      }
+
+      // Analisa fisiologia
+      if (formState.nutrition === 'Com fome' || formState.nutrition === 'Mal alimentado') {
+        riskFactors.push(`Alimentação: ${formState.nutrition} (queda de glicose afeta decisões)`);
+      } else {
+        positiveFactors.push('Bem alimentado');
+      }
+
+      if (formState.hydration === 'Não bebeu água o suficiente') {
+        riskFactors.push('Desidratação leve (reduz atenção e paciência)');
+      } else {
+        positiveFactors.push('Hidratação em dia');
+      }
+
+      if (formState.exercise === 'Deixou de fazer atividade física') {
+        riskFactors.push('Sem atividade física recente (maior acúmulo de tensão)');
+      } else if (formState.exercise === 'Fez atividade física hoje') {
+        positiveFactors.push('Atividade física realizada hoje');
+      }
+
+      // Analisa gatilhos
+      const emotionalTriggers = formState.triggers.filter((t) => t !== 'Setup técnico validado (Racional)');
+      if (emotionalTriggers.length > 0) {
+        riskFactors.push(`Gatilho impulsivo: ${emotionalTriggers.join(', ')}`);
+      } else {
+        positiveFactors.push('Setup técnico validado como critério');
+      }
+
+      // Nível de alerta
+      const isHighRisk =
+        formState.decisionType === 'Emocional' &&
+        (riskFactors.length >= 3 ||
+          formState.triggers.includes('"Agora eu vou recuperar" (Revenge Trade)') ||
+          formState.triggers.includes('Estresse pessoal / Briga') ||
+          formState.emotion === 'Com Raiva / Frustrado');
+
+      const isModerateRisk = !isHighRisk && (formState.decisionType === 'Emocional' || riskFactors.length >= 2);
+
+      if (isHighRisk) {
+        card.className = 'rounded-2xl border p-5 transition-all duration-300 bg-rose-950/35 border-rose-500/60 shadow-xl shadow-rose-950/30';
+        icon.className = 'w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shrink-0 text-lg';
+        icon.textContent = '🚨';
+        badge.className = 'text-[11px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-rose-500/20 text-rose-300';
+        badge.textContent = 'Alerta Crítico de Impulso';
+        scoreText.textContent = 'Risco: Alto';
+        title.textContent = 'Pare 15 minutos antes de operar!';
+
+        // Mensagem empática personalizada
+        const specificNotes = [];
+        if (formState.emotion === 'Com Raiva / Frustrado') specificNotes.push('raiva');
+        if (formState.triggers.includes('"Agora eu vou recuperar" (Revenge Trade)')) specificNotes.push('vontade de recuperar');
+        if (formState.triggers.includes('Estresse pessoal / Briga')) specificNotes.push('estresse de briga');
+        if (formState.nutrition === 'Com fome') specificNotes.push('fome');
+        if (formState.hydration === 'Não bebeu água o suficiente') specificNotes.push('falta de água');
+
+        const detailStr = specificNotes.length > 0 ? `Você marcou ${specificNotes.join(', ')}. ` : '';
+        message.textContent = `${detailStr}Seu histórico indica alta probabilidade de loss impulsivo ou violação de stop nessas condições. Beba um copo d'água, faça uma pausa e só volte se o plano técnico estiver 100% claro.`;
+      } else if (isModerateRisk) {
+        card.className = 'rounded-2xl border p-5 transition-all duration-300 bg-amber-950/30 border-amber-500/50 shadow-xl';
+        icon.className = 'w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0 text-lg';
+        icon.textContent = '⚠️';
+        badge.className = 'text-[11px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300';
+        badge.textContent = 'Atenção Redobrada';
+        scoreText.textContent = 'Risco: Moderado';
+        title.textContent = 'Sinais de Viés Emocional ou Fisiológico';
+        message.textContent = 'Há fatores emocionais ou físicos (como fome, sede ou ansiedade) que podem fazer você sair cedo demais do lucro ou segurar um prejuízo. Reduza a mão ou valide seu checklist.';
+      } else {
+        card.className = 'rounded-2xl border p-5 transition-all duration-300 bg-[#111827] border-emerald-500/40 shadow-xl';
+        icon.className = 'w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 text-lg';
+        icon.textContent = '🛡️';
+        badge.className = 'text-[11px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400';
+        badge.textContent = 'Zona de Controle';
+        scoreText.textContent = 'Risco: Baixo';
+        title.textContent = 'Condição Favorável para Operar';
+        message.textContent = 'Seu estado atual combina equilíbrio emocional e suporte fisiológico adequado. Execute seu plano técnico com disciplina.';
+      }
+
+      // Renderiza fatores
+      const allBullets = [
+        ...riskFactors.map((f) => `<div class="flex items-start gap-2 text-xs text-rose-300"><span class="mt-0.5">•</span><span>${f}</span></div>`),
+        ...positiveFactors.map((f) => `<div class="flex items-start gap-2 text-xs text-emerald-300"><span class="mt-0.5">✓</span><span>${f}</span></div>`)
+      ];
+      factorsList.innerHTML = allBullets.join('');
+
+      return { isHighRisk, isModerateRisk };
+    }
+
+    // Cenários rápidos para demonstrar no Demo Day
+    function fillQuickRiskScenario() {
+      document.getElementById('assetInput').value = 'WIN (Mini Índice)';
+      document.getElementById('momentSelect').value = 'Entrada';
+      document.getElementById('resultSelect').value = 'Loss';
+      document.getElementById('daySelect').value = 'Sexta-feira';
+      document.getElementById('timeInput').value = '16:15';
+      document.getElementById('monthPeriodSelect').value = 'Fim do mês / Fechamento';
+      document.getElementById('noteInput').value = 'Tomei um loss cedo, briguei em casa e entrei sem almoçar querendo recuperar a meta do mês.';
+
+      formState = {
+        emotion: 'Com Raiva / Frustrado',
+        nutrition: 'Com fome',
+        hydration: 'Não bebeu água o suficiente',
+        exercise: 'Deixou de fazer atividade física',
+        triggers: ['"Agora eu vou recuperar" (Revenge Trade)', 'Estresse pessoal / Briga'],
+        decisionType: 'Emocional',
+        rationalPercent: 10,
+        manualOverride: false
+      };
+      renderFormControls();
+      showToast('Cenário de alto risco carregado! Veja o Alerta de Consciência ao lado.', 'warning');
+    }
+
+    function fillQuickRationalScenario() {
+      document.getElementById('assetInput').value = 'BTC/USDT';
+      document.getElementById('momentSelect').value = 'Entrada';
+      document.getElementById('resultSelect').value = 'Gain';
+      document.getElementById('daySelect').value = 'Terça-feira';
+      document.getElementById('timeInput').value = '09:45';
+      document.getElementById('monthPeriodSelect').value = 'Início do mês';
+      document.getElementById('noteInput').value = 'Treinei cedo, tomei café, garrafa de água cheia. Entrei apenas no rompimento confirmado.';
+
+      formState = {
+        emotion: 'Neutro / Focado',
+        nutrition: 'Bem alimentado',
+        hydration: 'Bebeu água o suficiente',
+        exercise: 'Fez atividade física hoje',
+        triggers: ['Setup técnico validado (Racional)'],
+        decisionType: 'Racional',
+        rationalPercent: 95,
+        manualOverride: false
+      };
+      renderFormControls();
+      showToast('Cenário racional carregado! Pronto para registrar.', 'success');
+    }
+
+    // Submissão do formulário
+    document.getElementById('tradeForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      const asset = document.getElementById('assetInput').value.trim() || 'Ativo Não Informado';
+      const moment = document.getElementById('momentSelect').value;
+      const result = document.getElementById('resultSelect').value;
+      const day = document.getElementById('daySelect').value;
+      const time = document.getElementById('timeInput').value || '10:00';
+      const monthPeriod = document.getElementById('monthPeriodSelect').value;
+      const note = document.getElementById('noteInput').value.trim();
+
+      const newRecord = {
+        id: 'rec-' + Date.now(),
+        asset,
+        moment,
+        result,
+        day,
+        time,
+        monthPeriod,
+        emotion: formState.emotion,
+        nutrition: formState.nutrition,
+        hydration: formState.hydration,
+        exercise: formState.exercise,
+        triggers: [...formState.triggers],
+        decisionType: formState.decisionType,
+        rationalPercent: formState.rationalPercent,
+        note,
+        createdAt: new Date().toISOString()
+      };
+
+      records.unshift(newRecord);
+      saveRecords();
+
+      const riskEval = evaluateLiveRiskAlert();
+      if (riskEval.isHighRisk) {
+        showToast('Registro salvo com Alerta de Risco Comportamental! Veja seu padrão no Painel.', 'danger');
+      } else {
+        showToast('Registro salvo no diário! Painel de Padrões atualizado.', 'success');
+      }
+
+      // Limpa apenas a anotação para o próximo registro
+      document.getElementById('noteInput').value = '';
+    });
+
+    // =========================================================================
+    // PAINEL DE PADRÕES (ANALYTICS & INSIGHTS AUTOMÁTICOS)
+    // =========================================================================
+    function calcWinRate(subset) {
+      const closed = subset.filter((r) => r.result === 'Gain' || r.result === 'Loss');
+      if (closed.length === 0) return { rate: null, wins: 0, total: 0 };
+      const wins = closed.filter((r) => r.result === 'Gain').length;
+      return {
+        rate: Math.round((wins / closed.length) * 100),
+        wins,
+        total: closed.length
+      };
+    }
+
+    function getTimePeriodLabel(timeStr) {
+      const hour = parseInt((timeStr || '10:00').split(':')[0], 10);
+      if (hour >= 6 && hour < 12) return 'Manhã (06h–12h)';
+      if (hour >= 12 && hour < 18) return 'Tarde (12h–18h)';
+      return 'Noite / Madrugada';
+    }
+
+    function renderDashboard() {
+      const total = records.length;
+      const closedAll = records.filter((r) => r.result === 'Gain' || r.result === 'Loss');
+
+      // KPI 1: Total
+      document.getElementById('kpiTotalTrades').textContent = total;
+      document.getElementById('kpiClosedTrades').textContent = `${closedAll.length} encerradas (Gain/Loss)`;
+
+      // KPI 2: Racional vs Emocional
+      const rationalStats = calcWinRate(records.filter((r) => r.decisionType === 'Racional'));
+      const emotionalStats = calcWinRate(records.filter((r) => r.decisionType === 'Emocional'));
+      document.getElementById('kpiRationalWinRate').textContent = rationalStats.rate !== null ? `${rationalStats.rate}%` : '—';
+      document.getElementById('kpiEmotionalWinRate').textContent = emotionalStats.rate !== null ? `${emotionalStats.rate}%` : '—';
+
+      // Agrupamento por Período do Dia
+      const periods = ['Manhã (06h–12h)', 'Tarde (12h–18h)', 'Noite / Madrugada'];
+      const periodStats = periods.map((p) => {
+        const sub = records.filter((r) => getTimePeriodLabel(r.time) === p);
+        return { label: p, count: sub.length, ...calcWinRate(sub) };
+      });
+      const validPeriods = periodStats.filter((p) => p.rate !== null).sort((a, b) => b.rate - a.rate);
+      if (validPeriods.length > 0) {
+        document.getElementById('kpiBestPeriod').textContent = validPeriods[0].label;
+        document.getElementById('kpiBestPeriodSub').textContent = `${validPeriods[0].rate}% de Gain (${validPeriods[0].wins}/${validPeriods[0].total} trades)`;
+      } else {
+        document.getElementById('kpiBestPeriod').textContent = 'Sem dados';
+        document.getElementById('kpiBestPeriodSub').textContent = 'Registre operações encerradas';
+      }
+
+      // Agrupamento por Dia da Semana
+      const daysOrder = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
+      const dayStats = daysOrder
+        .map((d) => {
+          const sub = records.filter((r) => r.day === d);
+          return { label: d, count: sub.length, ...calcWinRate(sub) };
+        })
+        .filter((d) => d.count > 0);
+
+      const bestDayObj = [...dayStats].filter((d) => d.rate !== null).sort((a, b) => b.rate - a.rate)[0];
+      document.getElementById('kpiBestDay').textContent = bestDayObj ? `${bestDayObj.label} (${bestDayObj.rate}%)` : 'Sem dados';
+
+      // Agrupamento por Emoção
+      const emotionStats = EMOTIONS.map((em) => {
+        const sub = records.filter((r) => r.emotion === em.id);
+        return { ...em, count: sub.length, ...calcWinRate(sub) };
+      });
+      const bestEmotionObj = [...emotionStats].filter((e) => e.rate !== null).sort((a, b) => b.rate - a.rate)[0];
+      document.getElementById('kpiBestEmotionSub').textContent = bestEmotionObj
+        ? `Emoção campeã: ${bestEmotionObj.icon} ${bestEmotionObj.label} (${bestEmotionObj.rate}%)`
+        : 'Emoção campeã: —';
+
+      // Renderizar Insights Automáticos
+      renderAutoInsights(rationalStats, emotionalStats, validPeriods[0], bestDayObj, bestEmotionObj);
+
+      // Renderizar Gráfico 1: Emoções
+      const chartEmotions = document.getElementById('chartEmotions');
+      chartEmotions.innerHTML = emotionStats
+        .map((item) => {
+          const pct = item.rate !== null ? item.rate : 0;
+          const barColor =
+            item.rate === null
+              ? 'bg-gray-700'
+              : pct >= 65
+              ? 'bg-emerald-500'
+              : pct >= 40
+              ? 'bg-amber-500'
+              : 'bg-rose-500';
+          return `
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-medium text-gray-200 flex items-center gap-1.5">
+                  <span>${item.icon}</span>
+                  <span>${item.label}</span>
+                  <span class="text-gray-500 font-mono">(${item.count})</span>
+                </span>
+                <span class="font-mono font-bold ${item.rate === null ? 'text-gray-500' : 'text-white'}">
+                  ${item.rate !== null ? `${pct}% Gain` : 'Sem encerradas'}
+                </span>
+              </div>
+              <div class="w-full h-2.5 bg-[#090d16] rounded-full overflow-hidden border border-gray-800">
+                <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      // Renderizar Gráfico 2: Impacto Fisiológico
+      const physioGroups = [
+        {
+          title: 'Alimentação',
+          items: NUTRITION_OPTIONS.map((o) => ({ ...o, ...calcWinRate(records.filter((r) => r.nutrition === o.id)) }))
+        },
+        {
+          title: 'Hidratação',
+          items: HYDRATION_OPTIONS.map((o) => ({ ...o, ...calcWinRate(records.filter((r) => r.hydration === o.id)) }))
+        },
+        {
+          title: 'Atividade Física',
+          items: EXERCISE_OPTIONS.map((o) => ({ ...o, ...calcWinRate(records.filter((r) => r.exercise === o.id)) }))
+        }
+      ];
+
+      document.getElementById('chartPhysiology').innerHTML = physioGroups
+        .map(
+          (group) => `
+          <div class="bg-[#090d16] border border-gray-800/90 rounded-xl p-3">
+            <h4 class="text-[11px] font-mono uppercase tracking-wider text-gray-400 mb-2">${group.title}</h4>
+            <div class="space-y-2">
+              ${group.items
+                .map((it) => {
+                  const pct = it.rate !== null ? it.rate : 0;
+                  const color = pct >= 60 ? 'bg-emerald-500' : pct >= 35 ? 'bg-amber-500' : 'bg-rose-500';
+                  return `
+                    <div>
+                      <div class="flex justify-between text-xs mb-1">
+                        <span class="text-gray-200">${it.icon} ${it.label}</span>
+                        <span class="font-mono font-semibold text-gray-300">${it.rate !== null ? `${pct}% (${it.wins}/${it.total})` : '—'}</span>
+                      </div>
+                      <div class="w-full h-2 bg-gray-900 rounded-full overflow-hidden">
+                        <div class="h-full ${color} rounded-full" style="width: ${pct}%"></div>
+                      </div>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+        `
+        )
+        .join('');
+
+      // Renderizar Gráfico 3A: Períodos do Dia
+      document.getElementById('chartTimeSlots').innerHTML = periodStats
+        .map((p) => {
+          const pct = p.rate !== null ? p.rate : 0;
+          const borderClass = pct >= 60 ? 'border-emerald-500/40' : pct > 0 ? 'border-amber-500/40' : 'border-gray-800';
+          return `
+            <div class="bg-[#090d16] border ${borderClass} rounded-xl p-3 text-center">
+              <p class="text-[11px] text-gray-400 truncate">${p.label.split(' ')[0]}</p>
+              <p class="text-lg font-extrabold font-mono text-white mt-1">${p.rate !== null ? `${pct}%` : '—'}</p>
+              <p class="text-[10px] text-gray-500 mt-0.5">${p.count} reg.</p>
+            </div>
+          `;
+        })
+        .join('');
+
+      // Renderizar Gráfico 3B: Dias da Semana
+      document.getElementById('chartWeekdays').innerHTML = dayStats
+        .map((d) => {
+          const pct = d.rate !== null ? d.rate : 0;
+          const barColor = pct >= 60 ? 'bg-sky-400' : pct >= 35 ? 'bg-amber-400' : 'bg-rose-400';
+          return `
+            <div class="flex items-center gap-3 text-xs">
+              <span class="w-24 text-gray-300 truncate shrink-0">${d.label}</span>
+              <div class="flex-1 h-2 bg-[#090d16] rounded-full overflow-hidden border border-gray-800">
+                <div class="h-full ${barColor} rounded-full" style="width: ${pct}%"></div>
+              </div>
+              <span class="w-16 text-right font-mono text-gray-300 shrink-0">${d.rate !== null ? `${pct}%` : '—'}</span>
+            </div>
+          `;
+        })
+        .join('');
+
+      // Renderizar Gráfico 4A: Gatilhos
+      const triggerCounts = TRIGGERS.map((t) => {
+        const count = records.filter((r) => r.triggers.includes(t.id)).length;
+        return { ...t, count };
+      })
+        .filter((t) => t.count > 0)
+        .sort((a, b) => b.count - a.count);
+
+      const maxTrig = triggerCounts.length > 0 ? triggerCounts[0].count : 1;
+      document.getElementById('chartTriggers').innerHTML = triggerCounts
+        .map((t) => {
+          const widthPct = Math.round((t.count / maxTrig) * 100);
+          const color = t.type === 'rational' ? 'bg-emerald-500' : 'bg-purple-500';
+          return `
+            <div>
+              <div class="flex justify-between text-xs mb-1 gap-2">
+                <span class="text-gray-200 truncate">${t.label}</span>
+                <span class="font-mono font-bold text-gray-300 shrink-0">${t.count}x</span>
+              </div>
+              <div class="w-full h-2 bg-[#090d16] rounded-full overflow-hidden">
+                <div class="h-full ${color} rounded-full" style="width: ${widthPct}%"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      // Renderizar Gráfico 4B: Época do Mês
+      const monthPeriods = ['Início do mês', 'Meio do mês', 'Fim do mês / Fechamento'];
+      document.getElementById('chartMonthPeriod').innerHTML = monthPeriods
+        .map((mp) => {
+          const sub = records.filter((r) => r.monthPeriod === mp);
+          const st = calcWinRate(sub);
+          const pct = st.rate !== null ? st.rate : 0;
+          return `
+            <div class="bg-[#090d16] border border-gray-800 rounded-xl p-3">
+              <p class="text-[11px] text-gray-400 truncate" title="${mp}">${mp}</p>
+              <p class="text-base font-extrabold font-mono text-white mt-1">${st.rate !== null ? `${pct}% Gain` : '—'}</p>
+              <p class="text-[10px] text-gray-500">${sub.length} registros</p>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function renderAutoInsights(rationalStats, emotionalStats, bestPeriod, bestDay, bestEmotion) {
+      const insights = [];
+
+      // Insight 1: Racional vs Emocional
+      if (rationalStats.rate !== null && emotionalStats.rate !== null) {
+        const diff = rationalStats.rate - emotionalStats.rate;
+        if (diff > 0) {
+          insights.push({
+            icon: '🧠',
+            title: `Entradas Racionais acertam +${diff}% a mais`,
+            text: `Quando você segue o setup técnico validado, sua assertividade é de ${rationalStats.rate}%. Já nas decisões emocionais, cai para ${emotionalStats.rate}%.`,
+            accent: 'border-emerald-500/30 bg-emerald-500/5'
+          });
+        }
+      }
+
+      // Insight 2: Emoção & Horário
+      if (bestEmotion && bestPeriod) {
+        insights.push({
+          icon: '⏰',
+          title: `Pico de performance: ${bestPeriod.label}`,
+          text: `Seu melhor desempenho acontece no estado "${bestEmotion.label}" (${bestEmotion.rate}% de Gain) e na janela de ${bestPeriod.label}.`,
+          accent: 'border-sky-500/30 bg-sky-500/5'
+        });
+      }
+
+      // Insight 3: Alimentação & Hidratação
+      const wellFed = calcWinRate(records.filter((r) => r.nutrition === 'Bem alimentado'));
+      const hungry = calcWinRate(records.filter((r) => r.nutrition === 'Com fome' || r.nutrition === 'Mal alimentado'));
+      if (wellFed.rate !== null && hungry.rate !== null) {
+        insights.push({
+          icon: '🥗',
+          title: 'Fome e desidratação custam caro no gráfico',
+          text: `Bem alimentado sua taxa de acerto é ${wellFed.rate}%, enquanto operar com fome ou mal alimentado derruba a assertividade para ${hungry.rate}%.`,
+          accent: 'border-amber-500/30 bg-amber-500/5'
+        });
+      }
+
+      // Insight 4: Atividade Física
+      const exercised = calcWinRate(records.filter((r) => r.exercise === 'Fez atividade física hoje'));
+      const sedentary = calcWinRate(records.filter((r) => r.exercise === 'Deixou de fazer atividade física'));
+      if (exercised.rate !== null && sedentary.rate !== null) {
+        insights.push({
+          icon: '🏃',
+          title: 'Atividade física blinda seu emocional',
+          text: `Nos dias em que você treinou, sua taxa de acerto atingiu ${exercised.rate}%, contra ${sedentary.rate}% nos dias em que deixou de se exercitar.`,
+          accent: 'border-purple-500/30 bg-purple-500/5'
+        });
+      }
+
+      const container = document.getElementById('autoInsightsGrid');
+      if (insights.length === 0) {
+        container.innerHTML = `<p class="text-xs text-gray-400 col-span-2">Adicione mais registros encerrados (Gain/Loss) para gerar diagnósticos cruzados.</p>`;
+        return;
+      }
+
+      container.innerHTML = insights
+        .map(
+          (ins) => `
+          <div class="p-4 rounded-xl border ${ins.accent} flex items-start gap-3">
+            <span class="text-xl shrink-0 mt-0.5">${ins.icon}</span>
+            <div>
+              <h4 class="text-xs sm:text-sm font-bold text-white">${ins.title}</h4>
+              <p class="text-xs text-gray-300 mt-1 leading-relaxed">${ins.text}</p>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    // =========================================================================
+    // ABA 3: HISTÓRICO & FILTROS
+    // =========================================================================
+    function populateHistoryFilters() {
+      const filterEmotion = document.getElementById('filterEmotion');
+      filterEmotion.innerHTML =
+        `<option value="ALL">Todos os Estados</option>` +
+        EMOTIONS.map((e) => `<option value="${e.id}">${e.icon} ${e.label}</option>`).join('');
+    }
+
+    function clearHistoryFilters() {
+      document.getElementById('filterDecision').value = 'ALL';
+      document.getElementById('filterEmotion').value = 'ALL';
+      document.getElementById('filterResult').value = 'ALL';
+      document.getElementById('filterPhysio').value = 'ALL';
+      renderHistory();
+    }
+
+    function deleteRecord(id) {
+      openConfirmModal(
+        'Excluir registro?',
+        'Deseja remover esta operação do seu diário? Os indicadores do painel serão recalculados.',
+        () => {
+          records = records.filter((r) => r.id !== id);
+          saveRecords();
+          renderHistory();
+          renderDashboard();
+          showToast('Registro excluído do histórico.', 'warning');
+        }
+      );
+    }
+
+    function renderHistory() {
+      const fDecision = document.getElementById('filterDecision').value;
+      const fEmotion = document.getElementById('filterEmotion').value;
+      const fResult = document.getElementById('filterResult').value;
+      const fPhysio = document.getElementById('filterPhysio').value;
+
+      const filtered = records.filter((r) => {
+        if (fDecision !== 'ALL' && r.decisionType !== fDecision) return false;
+        if (fEmotion !== 'ALL' && r.emotion !== fEmotion) return false;
+        if (fResult !== 'ALL' && r.result !== fResult) return false;
+        if (
+          fPhysio !== 'ALL' &&
+          r.nutrition !== fPhysio &&
+          r.hydration !== fPhysio &&
+          r.exercise !== fPhysio
+        ) {
+          return false;
+        }
+        return true;
+      });
+
+      const listContainer = document.getElementById('historyList');
+
+      if (filtered.length === 0) {
+        listContainer.innerHTML = `
+          <div class="bg-[#111827] border border-gray-800 rounded-2xl p-8 text-center">
+            <p class="text-sm font-semibold text-gray-300">Nenhum registro encontrado com esses filtros.</p>
+            <p class="text-xs text-gray-500 mt-1">Tente limpar os filtros ou registrar uma nova operação.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listContainer.innerHTML = filtered
+        .map((r) => {
+          const resultStyles = {
+            Gain: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+            Loss: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
+            'Zero a Zero': 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+            'Em Aberto': 'bg-sky-500/15 text-sky-400 border-sky-500/30'
+          };
+
+          const isRational = r.decisionType === 'Racional';
+          const emObj = EMOTIONS.find((e) => e.id === r.emotion);
+
+          return `
+            <article class="bg-[#111827] hover:bg-[#141d2f] border border-gray-800 rounded-2xl p-4 sm:p-5 transition">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-800/80">
+                <div class="flex items-center flex-wrap gap-2">
+                  <span class="font-mono font-bold text-sm sm:text-base text-white">${r.asset}</span>
+                  <span class="text-xs px-2.5 py-0.5 rounded-full border font-semibold ${resultStyles[r.result] || resultStyles['Em Aberto']}">
+                    ${r.result}
+                  </span>
+                  <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold ${
+                    isRational
+                      ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30'
+                      : 'bg-rose-500/10 text-rose-300 border border-rose-500/30'
+                  }">
+                    ${isRational ? '🧠 Racional' : '🔥 Emocional'} (${r.rationalPercent}%)
+                  </span>
+                </div>
+
+                <div class="flex items-center justify-between sm:justify-end gap-3 text-xs text-gray-400">
+                  <span class="font-mono">${r.day} &bull; ${r.time} &bull; ${r.monthPeriod}</span>
+                  <button
+                    type="button"
+                    onclick="deleteRecord('${r.id}')"
+                    title="Excluir registro"
+                    class="p-1.5 rounded-lg text-gray-500 hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Tags de Emoção, Fisiologia e Momento -->
+              <div class="flex flex-wrap gap-2 mt-3">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#090d16] border border-gray-800 text-xs text-gray-200">
+                  <span>${emObj ? emObj.icon : '🎭'}</span>
+                  <span>${r.emotion}</span>
+                </span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#090d16] border border-gray-800 text-xs text-gray-300">
+                  <span>📌</span>
+                  <span>${r.moment}</span>
+                </span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#090d16] border border-gray-800 text-xs text-gray-300">
+                  <span>🍽️</span>
+                  <span>${r.nutrition}</span>
+                </span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#090d16] border border-gray-800 text-xs text-gray-300">
+                  <span>💧</span>
+                  <span>${r.hydration}</span>
+                </span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#090d16] border border-gray-800 text-xs text-gray-300">
+                  <span>🏃</span>
+                  <span>${r.exercise}</span>
+                </span>
+              </div>
+
+              <!-- Gatilhos -->
+              <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-semibold text-gray-400">Gatilho:</span>
+                ${r.triggers
+                  .map(
+                    (t) => `
+                  <span class="text-[11px] px-2 py-0.5 rounded bg-purple-500/10 border border-purple-500/25 text-purple-300">
+                    ${t}
+                  </span>
+                `
+                  )
+                  .join('')}
+              </div>
+
+              <!-- Anotação -->
+              ${
+                r.note
+                  ? `<p class="mt-3 text-xs sm:text-sm text-gray-300 bg-[#090d16]/80 border-l-2 border-emerald-500/60 pl-3 py-1.5 rounded-r-lg italic">"${r.note}"</p>`
+                  : ''
+              }
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    // Inicialização ao carregar a página
+    window.addEventListener('DOMContentLoaded', () => {
+      loadRecords();
+      updateBadges();
+      renderFormControls();
+      populateHistoryFilters();
+      renderDashboard();
+      renderHistory();
+    });
+  </script>
+</body>
+</html>
